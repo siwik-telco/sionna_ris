@@ -63,11 +63,8 @@ def street_points(osm, buildings, spacing):
     return np.array(keep)
 
 
-def main():
-    out = S.RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_raytracing"
-    out.mkdir(parents=True, exist_ok=True)
-    print(f"Wyniki -> {out}")
-
+def trace():
+    """Buduje scenę, stawia aNB i odbiorniki na ulicach, liczy ścieżki. Zwraca dict z wynikami."""
     osm = S.OsmMap(S.HERE / S.OSM_FILE)
     buildings = S.load_buildings(osm)
     scene = load_scene(str(S.build_scene_files(osm, buildings)))
@@ -107,6 +104,21 @@ def main():
     h = (a.sum(1) / np.sqrt(n_ant) * mask).sum(-1)
     with np.errstate(divide="ignore"):
         p_rx = 10 * np.log10(np.abs(h) ** 2) + S.TX_POWER_DBM
+
+    return dict(osm=osm, buildings=buildings, scene=scene, paths=paths, anb_xy=anb_xy, tx_pos=tx_pos,
+                look=look, ues=ues, p_path=p_path, valid=valid, verts=verts, objs=objs, n_refl=n_refl,
+                p_rx=p_rx)
+
+
+def main():
+    out = S.RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_raytracing"
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"Wyniki -> {out}")
+    T = trace()
+    osm, buildings, scene, paths = T["osm"], T["buildings"], T["scene"], T["paths"]
+    anb_xy, tx_pos, look, ues = T["anb_xy"], T["tx_pos"], T["look"], T["ues"]
+    p_path, valid, verts, objs, n_refl, p_rx = (T[k] for k in ("p_path", "valid", "verts", "objs",
+                                                               "n_refl", "p_rx"))
 
     segs, pw, nr = [], [], []
     for r in range(len(ues)):
