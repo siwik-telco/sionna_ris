@@ -7,15 +7,36 @@
 # ]
 # ///
 """
-Sionna RT – scenariusz Poznań, Stary Rynek / pl. Wiosny Ludów @ 7.75 GHz.
+SCENARIUSZ 02 – Poznań (Stary Rynek / pl. Wiosny Ludów), aNB przy aptece Ziko
+=============================================================================
 
-Budynki z OpenStreetMap (map.osm): obrysy -> bryły 3D, wysokość z tagów
-`height` / `building:levels` x FLOOR_H (brak danych -> DEFAULT_BUILDING_H).
-aNB: dach budynku Kupiec Poznański, przy aptece Ziko (pl. Wiosny Ludów 2).
+CO ROBI
+  Buduje scenę 3D z budynków OpenStreetMap (dane/osm/map.osm), stawia aNB i liczy mapę zasięgu
+  bez RIS: moc odbieraną P_rx [dBm] i RSSI [dBm] (sygnał + szum odbiornika) na wysokości UE_H.
+  aNB: dach Kupca Poznańskiego w miejscu apteki Ziko z OSM (pl. Wiosny Ludów 2),
+  antena skierowana na północ, w stronę Starego Rynku.
 
-Układ współrzędnych: metry od środka mapy, x -> wschód, y -> północ.
+  Budynki: obrysy z OSM -> bryły 3D; wysokość z tagu `height` albo `building:levels` x FLOOR_H,
+  bez danych -> DEFAULT_BUILDING_H. Dziedzińce (multipolygony z otworami) zostają otwarte.
+  Układ współrzędnych: metry od środka mapy, x -> wschód, y -> północ.
 
-Uruchomienie: dwuklik na run.bat (albo: uv run poznan_scenario.py)
+JAK URUCHOMIĆ
+  dwuklik na uruchom.bat   (albo w terminalu w tym folderze:  py -m uv run poznan_scenario.py)
+
+CO ZMIENIAĆ (sekcja PARAMETRY)
+  TX_POWER_DBM, BANDWIDTH_HZ, NOISE_FIGURE_DB   moc aNB, pasmo i szumy (RSSI)
+  ANB_LATLON, ANB_HEIGHT / ANB_MAST             gdzie stoi aNB i na jakiej wysokości
+  ANB_LOOK_AT_LATLON                            w który punkt celuje antena
+  HEIGHT_OVERRIDE                               ręczne wysokości budynków (id drogi OSM -> metry)
+
+WYNIKI  ->  results/<data>_bez_ris_<moc>dBm/
+  mapa_mocy_bez_ris.png    moc odbierana P_rx [dBm] (szare = brak sygnału)
+  mapa_rssi_bez_ris.png    RSSI [dBm] na ulicach (najciemniejszy kolor = sam szum)
+  wysokosci_budynkow.png   wysokości budynków użytych w symulacji
+  render_*.png             render 3D sceny
+  mapa_bez_ris.npz         surowe dane mapy (path gain, środki komórek, RSSI) do dalszej analizy
+
+Ten plik jest też modułem, z którego mogą korzystać inne skrypty (import poznan_scenario as S).
 """
 
 import os
@@ -46,13 +67,15 @@ from sionna.rt import load_scene, PlanarArray, Transmitter, Camera
 # =============================================================================
 # PARAMETRY
 # =============================================================================
-FREQ_HZ = 7.75e9
+FREQ_HZ = 7.75e9                       # częstotliwość nośna [Hz]
 TX_POWER_DBM = 50.0                    # moc na wyjściu anteny aNB [dBm]
 BANDWIDTH_HZ = 100e6                   # pasmo kanału (RSSI = sygnał + szum w tym paśmie)
 NOISE_FIGURE_DB = 7.0                  # współczynnik szumów odbiornika UE [dB]
+# moc szumu odbiornika: -174 dBm/Hz + 10log10(pasmo) + NF  (dla 100 MHz i NF 7 dB = -87 dBm)
 NOISE_DBM = -174.0 + 10 * __import__("math").log10(BANDWIDTH_HZ) + NOISE_FIGURE_DB
 
-OSM_FILE = "map.osm"
+# mapa OSM wspólna dla wszystkich scenariuszy: <repo>/dane/osm/map.osm
+OSM_FILE = Path(__file__).resolve().parents[2] / "dane" / "osm" / "map.osm"
 FLOOR_H = 3.5                          # wysokość kondygnacji [m]
 DEFAULT_BUILDING_H = 12.0              # gdy OSM nie podaje wysokości ani liczby pięter
 SKIP_BUILDING_TYPES = {"roof"}         # wiaty/zadaszenia – nie stawiamy ich jako brył do ziemi
@@ -67,26 +90,30 @@ TX_ROWS, TX_COLS = 8, 8                # antena 8x8, wzorzec 3GPP TR 38.901
 
 UE_H = 1.5                             # wysokość UE / płaszczyzny mapy [m]
 
-# Solver
-MAX_DEPTH = 5
-SAMPLES_PER_TX = 5 * 10**6
-CELL_SIZE = (1.0, 1.0)
+# Solver (mapa pokrycia)
+MAX_DEPTH = 5                          # maks. liczba odbić promienia
+SAMPLES_PER_TX = 5 * 10**6             # liczba promieni z aNB – więcej = gładsza mapa, dłużej
+CELL_SIZE = (1.0, 1.0)                 # rozmiar komórki mapy [m]
 
-RENDER_3D = True
-RENDER_RES = (1280, 1000)
-RENDER_SAMPLES = 64
+RENDER_3D = True                       # render 3D sceny (kilka sekund na widok)
+RENDER_RES = (1280, 1000)              # rozdzielczość renderów [px]
+RENDER_SAMPLES = 64                    # próbki na piksel (jakość renderu)
 
-HERE = Path(__file__).resolve().parent
-SCENE_DIR = HERE / "scene"
-RESULTS_DIR = HERE / "results"
+# --- ścieżki (nie trzeba zmieniać) ---
+HERE = Path(__file__).resolve().parent            # folder tego scenariusza
+SCENE_DIR = HERE / "scene"                        # geometria generowana przy każdym uruchomieniu
+RESULTS_DIR = HERE / "results"                    # wyniki: nowy podfolder na każde uruchomienie
 
-_M_PER_DEG_LAT = 111_320.0
+_M_PER_DEG_LAT = 111_320.0                        # metrów na stopień szerokości geograficznej
 
 
 # =============================================================================
 # 1) OSM -> geometria
 # =============================================================================
 class OsmMap:
+    """Wczytany plik .osm: węzły (lat/lon), drogi (listy węzłów + tagi), relacje.
+    Przelicza współrzędne geograficzne na metry względem środka mapy (x = wschód, y = północ)."""
+
     def __init__(self, path):
         root = ET.parse(path).getroot()
         b = root.find("bounds")
@@ -104,19 +131,24 @@ class OsmMap:
                                    {t.get("k"): t.get("v") for t in r.iter("tag")}))
 
     def xy(self, lat, lon):
+        """(lat, lon) -> (x, y) w metrach od środka mapy (rzut lokalny, dokładny na kilkaset metrów)."""
         return np.array([(lon - self.lon0) * _M_PER_DEG_LAT * np.cos(np.radians(self.lat0)),
                          (lat - self.lat0) * _M_PER_DEG_LAT])
 
     def way_xy(self, refs):
+        """Lista id węzłów drogi -> tablica punktów [N, 2] w metrach."""
         pts = [self.nodes[r] for r in refs if r in self.nodes]
         return np.array([self.xy(*p) for p in pts]) if pts else np.zeros((0, 2))
 
     def extent(self):
+        """Zakres mapy w metrach: (xmin, xmax, ymin, ymax)."""
         lo, hi = self.xy(self.bounds[0], self.bounds[1]), self.xy(self.bounds[2], self.bounds[3])
         return lo[0], hi[0], lo[1], hi[1]
 
 
 def _height(tags, way_id=None):
+    """Wysokość budynku [m] i jej źródło: HEIGHT_OVERRIDE > tag height > building:levels x FLOOR_H
+    > DEFAULT_BUILDING_H."""
     if way_id in HEIGHT_OVERRIDE:
         return float(HEIGHT_OVERRIDE[way_id]), "ręcznie"
     h = tags.get("height")
@@ -135,11 +167,13 @@ def _height(tags, way_id=None):
 
 
 def _signed_area(p):
+    """Pole wielokąta ze znakiem (> 0 = wierzchołki przeciwnie do ruchu wskazówek zegara)."""
     x, y = p[:, 0], p[:, 1]
     return 0.5 * np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)
 
 
 def _clean_ring(p):
+    """Usuwa zdublowany punkt zamykający i punkty leżące jeden na drugim."""
     if len(p) > 1 and np.allclose(p[0], p[-1]):
         p = p[:-1]
     keep = [0] + [i for i in range(1, len(p)) if np.linalg.norm(p[i] - p[i - 1]) > 1e-3]
@@ -202,6 +236,7 @@ def load_buildings(osm):
 
 
 def _point_in_poly(pt, poly):
+    """Czy punkt leży w wielokącie (test promienia)."""
     x, y = pt
     inside = False
     for (x1, y1), (x2, y2) in zip(poly, np.roll(poly, -1, axis=0)):
@@ -211,6 +246,7 @@ def _point_in_poly(pt, poly):
 
 
 def building_at(buildings, pt):
+    """Budynek, w którym leży punkt (x, y), albo None (ulica / dziedziniec)."""
     for b in buildings:
         if _point_in_poly(pt, b["outer"]) and not any(_point_in_poly(pt, h) for h in b["holes"]):
             return b
@@ -257,6 +293,7 @@ def extrude(b):
 
 
 def _write_ply(path, v, f):
+    """Zapisuje siatkę trójkątów do binarnego pliku PLY (format czytany przez Mitsubę/Sionnę)."""
     with open(path, "wb") as fh:
         fh.write((
             "ply\nformat binary_little_endian 1.0\n"
@@ -271,6 +308,8 @@ def _write_ply(path, v, f):
 
 
 def build_scene_files(osm, buildings):
+    """Generuje scenę dla Sionny w ./scene/: wszystkie budynki w jednym PLY (beton ITU),
+    grunt (suchy grunt ITU) i scene.xml. Zwraca ścieżkę do scene.xml."""
     (SCENE_DIR / "meshes").mkdir(parents=True, exist_ok=True)
     vs, fs, n = [], [], 0
     for b in buildings:
@@ -302,6 +341,7 @@ def build_scene_files(osm, buildings):
 # 2) Wykresy
 # =============================================================================
 def draw_map(ax, osm, buildings, anb_xy=None, label_streets=True):
+    """Rysuje na osiach obrysy budynków (szare), nazwy ulic z OSM i pozycję aNB (czerwony trójkąt)."""
     for b in buildings:
         ax.add_patch(MplPolygon(b["outer"], closed=True, fc="0.3", ec="k", lw=0.4, zorder=3))
         for h in b["holes"]:
@@ -339,6 +379,8 @@ def rssi_dbm(p_dbm):
 
 
 def plot_power_map(p, cc, osm, buildings, anb_xy, filename, title, label, lo=None):
+    """Mapa mocy [dBm] na tle budynków. Skala w pasmach co 5 dB dopasowana do danych
+    (lo = dolna granica, np. poziom szumu); NaN = szare."""
     dx, dy = CELL_SIZE
     ext = [cc[..., 0].min() - dx / 2, cc[..., 0].max() + dx / 2,
            cc[..., 1].min() - dy / 2, cc[..., 1].max() + dy / 2]
@@ -368,6 +410,7 @@ def plot_power_map(p, cc, osm, buildings, anb_xy, filename, title, label, lo=Non
 
 
 def plot_heights(osm, buildings, anb_xy, filename):
+    """Mapa wysokości budynków użytych w symulacji (kreskowane = brak danych w OSM)."""
     fig, ax = plt.subplots(figsize=(11, 12), constrained_layout=True)
     cmap = plt.get_cmap("viridis")
     hs = [b["h"] for b in buildings]
@@ -392,6 +435,7 @@ def plot_heights(osm, buildings, anb_xy, filename):
 # Main
 # =============================================================================
 def main():
+    """Cały przebieg: OSM -> scena 3D -> aNB -> mapa pokrycia (moc, RSSI) -> render 3D."""
     out_dir = RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_bez_ris_{TX_POWER_DBM:.0f}dBm"
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"Wyniki -> {out_dir}")

@@ -17,7 +17,11 @@ Zapisuje do results/<data>_punkty_odbic/:
   punkty_odbic_<widok>.png  – render 3D z punktami
   punkty_odbic_mapa.png     – to samo z góry (mapa 2D)
 
-Uruchomienie: uv run punkty_odbic.py
+JAK URUCHOMIĆ
+  dwuklik na uruchom.bat i wybór z menu   (albo w terminalu w tym folderze:
+  py -m uv run punkty_odbic.py)
+Ustawienia aNB, anteny i sceny bierze z poznan_scenario.py (ten sam folder).
+Czas: ok. 2 min (ray tracing + 2 rendery).
 """
 
 from datetime import datetime
@@ -67,6 +71,7 @@ def visible(mi_scene, cam_pos, pts, tol=0.5):
 
 
 def main():
+    """Ray tracing (raytracing.trace), zebranie punktów odbić, render + nakładka punktów, mapa z góry."""
     out = S.RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_punkty_odbic"
     out.mkdir(parents=True, exist_ok=True)
     print(f"Wyniki -> {out}")

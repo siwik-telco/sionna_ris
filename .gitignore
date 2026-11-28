@@ -1,5 +1,9 @@
+# Cache Pythona
 __pycache__/
-# generowane przy każdym uruchomieniu skryptu
-sionna_ris/scene/
-# instalator Miniforge dla macOS – niepotrzebny w repo
+*.pyc
+
+# Geometria sceny (PLY + XML) – generowana od nowa przy każdym uruchomieniu skryptu
+scenariusze/*/scene/
+
+# Instalator Miniforge dla macOS – niepotrzebny (środowisko instaluje uv przez uruchom.bat)
 Miniforge3-*.sh

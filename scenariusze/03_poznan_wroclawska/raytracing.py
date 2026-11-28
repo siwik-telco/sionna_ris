@@ -16,7 +16,13 @@ Zapisuje do results/<data>_raytracing/:
   render_promienie_*.png   – render 3D sceny ze ścieżkami
   odbiorniki.csv           – moc i liczba ścieżek w każdym punkcie
 
-Uruchomienie: uv run raytracing.py
+JAK URUCHOMIĆ
+  dwuklik na uruchom.bat i wybór z menu   (albo w terminalu w tym folderze:
+  py -m uv run raytracing.py)
+Ustawienia aNB, anteny i sceny bierze z poznan_scenario.py (ten sam folder).
+Czas: ok. 1-2 min.
+
+Funkcja trace() jest używana też przez punkty_odbic.py i widok_z_ulicy.py.
 """
 
 from datetime import datetime
@@ -111,6 +117,7 @@ def trace():
 
 
 def main():
+    """Ray tracing do odbiorników na ulicach + wykresy ścieżek (moc, liczba odbić) + render 3D."""
     out = S.RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_raytracing"
     out.mkdir(parents=True, exist_ok=True)
     print(f"Wyniki -> {out}")
@@ -148,11 +155,13 @@ def main():
     order = np.argsort(pw)                                         # najmocniejsze na wierzchu
 
     def base(ax):
+        """Wspólne tło wykresów: budynki, ulice, aNB, zakres mapy."""
         S.draw_map(ax, osm, buildings, anb_xy)
         ax.set_xlim(x0, x1); ax.set_ylim(y0, y1); ax.set_aspect("equal")
         ax.set_facecolor("0.93")
 
     def rx_markers(ax):
+        """Kółka odbiorników pokolorowane mocą łączną (białe = brak ścieżki)."""
         sc = ax.scatter(ues[:, 0], ues[:, 1], c=np.where(np.isfinite(p_rx), p_rx, np.nan), cmap=cmap,
                         norm=norm, s=45, edgecolors="k", zorder=9, plotnonfinite=True)
         sc.cmap.set_bad("w")

@@ -16,7 +16,11 @@ Zapisuje do results/<data>_wiazka/:
   wiazka_przekroje.png  – przekrój poziomy i pionowy (biegunowo)
   wiazka_na_mapie.png   – zysk anteny w kierunku każdego punktu ulicy (bez zasłaniania przez budynki)
 
-Uruchomienie: uv run wiazka_anteny.py
+JAK URUCHOMIĆ
+  dwuklik na uruchom.bat i wybór z menu   (albo w terminalu w tym folderze:
+  py -m uv run wiazka_anteny.py)
+Ustawienia aNB, anteny i sceny bierze z poznan_scenario.py (ten sam folder).
+Czas: kilkanaście sekund (bez ray tracingu).
 """
 
 from datetime import datetime
@@ -57,6 +61,8 @@ def array_gain_dbi(d_local, rows=S.TX_ROWS, cols=S.TX_COLS):
 
 
 def antenna_frame(pos, look_at):
+    """Układ współrzędnych anteny jako macierz 3x3 (kolumny: oś wiązki, lewo, góra) –
+    tak samo, jak Sionna ustawia nadajnik z parametrem look_at (bez obrotu wokół osi)."""
     x = look_at - pos
     x = x / np.linalg.norm(x)
     y = np.cross([0, 0, 1.0], x)
@@ -66,12 +72,14 @@ def antenna_frame(pos, look_at):
 
 
 def hpbw(angles, gains):
+    """Szerokość wiązki -3 dB [°] z przekroju charakterystyki."""
     pk = gains.max()
     above = angles[gains >= pk - 3]
     return above.max() - above.min()
 
 
 def main():
+    """Liczy charakterystykę anteny aNB i zapisuje przekroje, bryłę 3D i odcisk wiązki na mapie."""
     out = S.RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_wiazka"
     out.mkdir(parents=True, exist_ok=True)
 

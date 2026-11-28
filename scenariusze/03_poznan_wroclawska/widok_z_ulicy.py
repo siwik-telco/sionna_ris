@@ -15,7 +15,14 @@ Zapisuje do results/<data>_widok_z_ulicy/:
   widok_<ulica>.png    – widok z ulicy z punktami odbić
   widoki_na_mapie.png  – gdzie stoi obserwator i w którą stronę patrzy
 
-Uruchomienie: uv run widok_z_ulicy.py
+JAK URUCHOMIĆ
+  dwuklik na uruchom.bat i wybór z menu   (albo w terminalu w tym folderze:
+  py -m uv run widok_z_ulicy.py)
+Ustawienia aNB, anteny i sceny bierze z poznan_scenario.py (ten sam folder).
+Czas: ok. 2-3 min.
+
+Własne miejsca obserwatora: słownik VIEWS (punkt startu i punkt, w który patrzy, w metrach;
+współrzędne odczytasz z osi dowolnej mapy z results/).
 """
 
 from datetime import datetime
@@ -66,6 +73,8 @@ def snap_to_street(buildings, p, d):
 
 
 def main():
+    """Dla każdego widoku z VIEWS: obserwator na środku ulicy, moc w tym miejscu, render z oczu
+    pieszego z nałożonymi punktami odbić; na końcu mapa z pozycjami obserwatorów."""
     out = S.RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_widok_z_ulicy"
     out.mkdir(parents=True, exist_ok=True)
     print(f"Wyniki -> {out}")

@@ -6,7 +6,28 @@
 # ]
 # ///
 """
-Sionna RT – scenariusz aNB (6G) @ 7.75 GHz z RIS doświetlającym strefę cienia.
+SCENARIUSZ 01 – sztuczna ulica testowa z RIS (Sionna RT 0.19.2, 7.75 GHz)
+==========================================================================
+
+CO ROBI
+  Porównuje zasięg aNB w bocznej ulicy (strefie cienia) BEZ i Z RIS. RIS może być:
+  idealnym reflektorem z Sionny, Twoim projektem kątowym, mapą faz z CSV albo
+  1-bitowym RIS 16x8 z codebooka (dane/codebook/ris_codebook.csv) – domyślnie.
+
+JAK URUCHOMIĆ
+  dwuklik na uruchom.bat   (albo w terminalu w tym folderze:  py -m uv run ris_scenario.py)
+  Pierwsze uruchomienie sam pobiera Pythona 3.11 + Sionnę (kilka minut). Obliczenia ~5 min na CPU.
+
+CO ZMIENIAĆ
+  Wszystko w sekcji "PARAMETRY" poniżej – najważniejsze:
+    TX_POWER_DBM   moc aNB          RIS_PROFILE  skąd fazy RIS      RIS_CODE    słowo kodowe / "auto"
+    RIS_NORMAL     orientacja RIS   RIS_POS      położenie RIS      RENDER_3D   render 3D tak/nie
+
+WYNIKI  ->  results/<data>_<profil>_<moc>dBm/
+  radio_maps.png         mapa mocy całej sceny bez / z RIS + zysk (mapa pokrycia, ray shooting)
+  shadow_zone_paths.png  moc w strefie cienia liczona dokładnie (PathSolver) – tu widać mały RIS
+  ris_pattern.png        profil fazy RIS + jego charakterystyka re-radiacji dla fali z aNB
+  render_top/south.png   render 3D sceny ze ścieżkami propagacji
 
 Geometria (widok z góry, oś x -> wschód, y -> północ):
 
@@ -26,13 +47,11 @@ Geometria (widok z góry, oś x -> wschód, y -> północ):
   i boczną ulicę; normalna RIS = dwusieczna kierunków BTS i strefy cienia.
 - Strefa cienia: boczna ulica x=40..52, y<-10 – zasłonięta od BTS budynkiem B.
 
-Skrypt:
-  1) generuje geometrię (PLY + XML Mitsuba) do ./scene/
-  2) liczy mapę pokrycia BEZ RIS i Z RIS + mapę zysku (różnica dB)
-  3) liczy ścieżki do UE w strefie cienia (z RIS / bez RIS)
-  4) zapisuje wykresy do ./results/
-
-Uruchomienie:  dwuklik na run.bat  (albo: uv run ris_scenario.py)
+Kolejne kroki skryptu (funkcja main):
+  1) generuje geometrię (pliki PLY + XML Mitsuby) do ./scene/  (folder tymczasowy, nie w gicie)
+  2) liczy mapę pokrycia i ścieżki BEZ RIS
+  3) dodaje RIS, liczy to samo Z RIS
+  4) zapisuje wykresy i render 3D do ./results/<data>.../
 """
 
 import os
@@ -91,11 +110,11 @@ RIS_COLS = 64                          # kolumny = poziom
 #   "focusing" – soczewka skupiająca w SHADOW_TARGET (liczona przez Sionnę)
 #   "angles"   – TWÓJ projekt: kąty padania/odbicia (RIS_DESIGN niżej)
 #   "file"     – TWÓJ projekt: mapa faz z pliku CSV (RIS_PHASE_FILE)
-#   "codebook" – TWÓJ RIS 1-bit 16 kol. x 8 wierszy z ../codebook/ris_codebook.csv
+#   "codebook" – TWÓJ RIS 1-bit 16 kol. x 8 wierszy z dane/codebook/ris_codebook.csv
 RIS_PROFILE = "codebook"
 
 # Codebook (RIS_PROFILE = "codebook"): kolumna "1" = faza 180°, "0" = 0°; wszystkie 8 wierszy jednakowo
-RIS_CODEBOOK_FILE = None               # None = ../codebook/ris_codebook.csv
+RIS_CODEBOOK_FILE = None               # None = <repo>/dane/codebook/ris_codebook.csv
 RIS_CODE = "auto"                      # "auto" = wybierz słowo dające najwięcej w kierunku celu,
                                        # albo kąt docelowy z codebooka (np. 30), albo kod "0011001100110011"
 RIS_CB_ROWS, RIS_CB_COLS = 8, 16
@@ -153,18 +172,21 @@ RENDER_EXTRA_UE = [(46.0, -18.0, 1.5), (43.0, -26.0, 1.5),     # dodatkowe UE w 
 RM_CENTER = [20.0, -10.0, UE_H]
 RM_SIZE = [150.0, 90.0]
 
-HERE = Path(__file__).resolve().parent
-SCENE_DIR = HERE / "scene"
+# --- ścieżki (nie trzeba zmieniać) ---
+HERE = Path(__file__).resolve().parent            # folder tego scenariusza
+REPO_DIR = HERE.parents[1]                        # główny folder repozytorium (sionnaRT/)
+SCENE_DIR = HERE / "scene"                        # geometria generowana przy każdym uruchomieniu
 RESULTS_DIR = HERE / "results"         # każde uruchomienie -> nowy podfolder, stare wyniki zostają
 OUT_DIR = RESULTS_DIR                  # ustawiane w main()
 if RIS_CODEBOOK_FILE is None:
-    RIS_CODEBOOK_FILE = HERE.parent / "codebook" / "ris_codebook.csv"
+    RIS_CODEBOOK_FILE = REPO_DIR / "dane" / "codebook" / "ris_codebook.csv"
 
 
 # =============================================================================
 # 1) Generacja geometrii
 # =============================================================================
 def _box(x0, x1, y0, y1, z0, z1):
+    """Prostopadłościan (budynek) jako siatka trójkątów: zwraca (wierzchołki [8,3], trójkąty [12,3])."""
     v = np.array([
         [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
         [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
@@ -182,12 +204,14 @@ def _box(x0, x1, y0, y1, z0, z1):
 
 
 def _quad(x0, x1, y0, y1, z=0.0):
+    """Poziomy prostokąt (grunt) z 2 trójkątów, normalna w górę."""
     v = np.array([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], dtype=np.float32)
     f = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)   # normalna +z
     return v, f
 
 
 def _write_ply(path, v, f):
+    """Zapisuje siatkę do binarnego pliku PLY (format, który czyta Mitsuba/Sionna)."""
     with open(path, "wb") as fh:
         fh.write((
             "ply\nformat binary_little_endian 1.0\n"
@@ -202,6 +226,8 @@ def _write_ply(path, v, f):
 
 
 def build_scene_files():
+    """Tworzy scenę z BUILDINGS: jeden PLY na budynek + grunt + scene.xml z materiałami ITU.
+    Zwraca ścieżkę do scene.xml (do wczytania przez load_scene)."""
     (SCENE_DIR / "meshes").mkdir(parents=True, exist_ok=True)
     shapes = []
     for name, (x0, x1, y0, y1, h) in BUILDINGS.items():
@@ -235,6 +261,8 @@ def build_scene_files():
 # Pomocnicze
 # =============================================================================
 def compute_radio_map(scene, use_ris):
+    """Mapa pokrycia (ray shooting: SAMPLES_PER_TX promieni z aNB) na płaszczyźnie UE_H.
+    Szybka dla dużego obszaru, ale mały RIS może trafić tylko w kilka promieni -> patrz zone_map_from_paths."""
     return scene.coverage_map(max_depth=MAX_DEPTH, num_samples=SAMPLES_PER_TX,
                               cm_cell_size=CELL_SIZE, cm_center=RM_CENTER, cm_size=RM_SIZE,
                               cm_orientation=[0.0, 0.0, 0.0],
@@ -244,11 +272,13 @@ def compute_radio_map(scene, use_ris):
 
 
 def compute_paths(scene, use_ris):
+    """Dokładne ścieżki aNB -> każdy odbiornik w scenie (LoS + odbicia, opcjonalnie przez RIS)."""
     return scene.compute_paths(max_depth=MAX_DEPTH, los=True, reflection=True,
                                diffraction=False, scattering=False, ris=use_ris)
 
 
 def path_gain_db_from_paths(paths):
+    """Łączny path gain [dB] (suma mocy ścieżek, średnia po antenach) i liczba ścieżek."""
     a, _ = paths.cir(ris=True)
     a = np.asarray(a.numpy())
     # a: [batch, num_rx, rx_ant, num_tx, tx_ant, num_paths, num_time_steps]
@@ -264,6 +294,7 @@ def zone_map_from_paths(scene, use_ris):
     Mapa pokrycia (ray shooting) nie widzi małego RIS – trafia w niego ~1 promień na miliony."""
     xs = np.arange(ZONE_GRID["x"][0], ZONE_GRID["x"][1] + 1e-6, ZONE_GRID["step"])
     ys = np.arange(ZONE_GRID["y"][0], ZONE_GRID["y"][1] + 1e-6, ZONE_GRID["step"])
+    # 1) odbiornik w każdym punkcie siatki poza budynkami
     names = []
     for j, y in enumerate(ys):
         for i, x in enumerate(xs):
@@ -272,13 +303,16 @@ def zone_map_from_paths(scene, use_ris):
             n = f"g_{j}_{i}"
             scene.add(Receiver(n, position=[float(x), float(y), UE_H]))
             names.append((n, j, i))
+    # 2) pozostałe odbiorniki (np. "UE") chwilowo zdejmujemy, żeby kolejność wyników = kolejność siatki
     saved = [r for r in list(scene.receivers) if not r.startswith("g_")]
     rx_saved = {r: scene.receivers[r].position.numpy().tolist() for r in saved}
     for r in saved:
         scene.remove(r)
+    # 3) ray tracing do wszystkich punktów naraz
     paths = compute_paths(scene, use_ris)
     a = np.asarray(paths.cir(ris=True)[0].numpy())        # [1, rx, rx_ant, tx, tx_ant, paths, t]
     pg = np.sum(np.abs(a) ** 2, axis=5).mean(axis=(2, 3, 4, 5))[0]
+    # 4) wyniki do tablicy [ny, nx] (NaN = budynek), sprzątanie odbiorników
     out = np.full((len(ys), len(xs)), np.nan)
     for k, (n, j, i) in enumerate(names):
         out[j, i] = pg[k]
@@ -290,12 +324,14 @@ def zone_map_from_paths(scene, use_ris):
 
 
 def rm_to_db(rm):
+    """Path gain z mapy pokrycia w dB, tablica [ny, nx] (-inf = brak sygnału)."""
     pg = np.asarray(rm.path_gain.numpy())[0]       # [ny, nx]
     with np.errstate(divide="ignore"):
         return 10 * np.log10(pg)
 
 
 def rm_extent(rm):
+    """Zakres osi mapy [xmin, xmax, ymin, ymax] do imshow + środki komórek [ny, nx, 3]."""
     cc = np.asarray(rm.cell_centers.numpy())       # [ny, nx, 3]
     dx, dy = CELL_SIZE
     return [cc[..., 0].min() - dx / 2, cc[..., 0].max() + dx / 2,
@@ -303,6 +339,7 @@ def rm_extent(rm):
 
 
 def draw_layout(ax):
+    """Rysuje na osiach budynki (z wysokościami), aNB, RIS i testowego UE."""
     for name, (x0, x1, y0, y1, h) in BUILDINGS.items():
         ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fc="0.25", ec="k", lw=0.8, zorder=3))
         ax.text((x0 + x1) / 2, (y0 + y1) / 2, f"{name.split('_')[0]}\n{h:.1f} m",
@@ -316,16 +353,19 @@ def draw_layout(ax):
 # RIS – konfiguracja i diagram promieniowania
 # =============================================================================
 def _unit(v):
+    """Wektor jednostkowy."""
     v = np.asarray(v, dtype=float)
     return v / np.linalg.norm(v)
 
 
 def _dir_from_angles(az_deg, el_deg):
+    """Kierunek (wektor jednostkowy) z azymutu i elewacji w stopniach; x = azymut 0°, z = góra."""
     az, el = np.radians(az_deg), np.radians(el_deg)
     return np.array([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)])
 
 
 def _angles_from_dir(d):
+    """Odwrotność _dir_from_angles: (azymut, elewacja) w stopniach."""
     d = _unit(d)
     return np.degrees(np.arctan2(d[1], d[0])), np.degrees(np.arcsin(np.clip(d[2], -1, 1)))
 
@@ -382,6 +422,7 @@ def load_codebook():
 
 
 def _code_to_phase(code, yz):
+    """Słowo kodowe "0011..." (16 kolumn) -> mapa faz [8, 16] w radianach, w kolejności komórek Sionny."""
     if len(code) != RIS_CB_COLS or set(code) - {"0", "1"}:
         raise ValueError(f"Kod '{code}' musi mieć {RIS_CB_COLS} znaków 0/1")
     cols = np.array([np.pi if c == "1" else 0.0 for c in code])      # kolumna 1 = lewa
@@ -403,9 +444,13 @@ def _patch_ris_spacing():
 
 
 def setup_ris(scene):
+    """Dodaje RIS do sceny: rozmiar, położenie, orientacja (RIS_NORMAL) i profil fazy (RIS_PROFILE).
+    Drukuje geometrię w układzie RIS (kąty na aNB i na cel) – przydatne przy projektowaniu.
+    Zwraca obiekt RIS."""
     import tensorflow as tf
     _patch_ris_spacing()
 
+    # --- rozmiar płyty (zależy od profilu) ---
     rows, cols = RIS_ROWS, RIS_COLS
     phase_file = amp_file = None
     if RIS_PROFILE == "codebook":
@@ -417,6 +462,7 @@ def setup_ris(scene):
             amp_file = np.loadtxt(HERE / RIS_AMP_FILE, delimiter=",", ndmin=2)
             assert amp_file.shape == phase_file.shape, "CSV amplitud musi mieć wymiar jak CSV faz"
 
+    # --- położenie i orientacja ---
     to_bts, to_tgt = _unit(BTS_POS - RIS_POS), _unit(SHADOW_TARGET - RIS_POS)
     if RIS_NORMAL is None or RIS_NORMAL == "bts":
         normal = _unit(to_bts + to_tgt) if RIS_NORMAL is None else to_bts   # dwusieczna / na BTS
@@ -432,6 +478,7 @@ def setup_ris(scene):
     yz = _ris_cell_yz(ris)
     k0 = 2 * np.pi / WAVELENGTH
 
+    # --- profil fazy wg RIS_PROFILE ---
     if RIS_PROFILE == "focusing":
         ris.focusing_lens(BTS_POS.tolist(), SHADOW_TARGET.tolist())
     elif RIS_PROFILE == "gradient":
@@ -474,6 +521,7 @@ def setup_ris(scene):
     else:
         raise ValueError(f"Nieznany RIS_PROFILE: {RIS_PROFILE}")
 
+    # --- opcjonalna kwantyzacja faz (np. 1-bit = tylko 0°/180°) ---
     if RIS_PHASE_BITS:
         step = 2 * np.pi / 2 ** RIS_PHASE_BITS
         ph = np.asarray(ris.phase_profile.values.numpy())
@@ -549,6 +597,8 @@ def plot_ris_pattern(ris, filename):
 
 
 def plot_zone(z_off, z_on, xs, ys, filename):
+    """Wykres strefy cienia (shadow_zone_paths.png): moc bez RIS | moc z RIS | zysk RIS.
+    z_off / z_on – path gain [dB] z zone_map_from_paths. Drukuje też statystyki strefy."""
     st = ZONE_GRID["step"]
     ext = [xs[0] - st / 2, xs[-1] + st / 2, ys[0] - st / 2, ys[-1] + st / 2]
     shadow = (xs[None, :] > 40) & (xs[None, :] < 52) & (ys[:, None] < -10)
@@ -623,8 +673,10 @@ def plot_zone(z_off, z_on, xs, ys, filename):
 # Main
 # =============================================================================
 def main():
+    """Cały przebieg symulacji – kolejne kroki opisane w nagłówku pliku."""
     global OUT_DIR
     from datetime import datetime
+    # nowy folder na wyniki tego uruchomienia (nazwa: data_profil_moc)
     tag = RIS_PROFILE if RIS_PROFILE != "codebook" else f"codebook_{RIS_CODE}"
     tag += f"_{TX_POWER_DBM:.0f}dBm"
     OUT_DIR = RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_{tag}"
@@ -740,6 +792,8 @@ def main():
 
 
 def render_3d(scene):
+    """Render 3D sceny ze ścieżkami (przez RIS) do UE i do kilku dodatkowych UE w bocznej ulicy.
+    Widoki kamery: RENDER_VIEWS. Błąd renderu nie przerywa skryptu."""
     print("4) Render 3D…")
     try:
         extra = []
