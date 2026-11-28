@@ -1,0 +1,15 @@
+<scene version="2.1.0">
+  <emitter type="constant"><rgb name="radiance" value="1.0 1.0 1.0"/></emitter>
+  <bsdf type="diffuse" id="mat-itu_concrete"><rgb name="reflectance" value="0.6 0.6 0.6"/></bsdf>
+  <bsdf type="diffuse" id="mat-itu_medium_dry_ground"><rgb name="reflectance" value="0.35 0.30 0.22"/></bsdf>
+  <shape type="ply" id="buildings">
+    <string name="filename" value="meshes/buildings.ply"/>
+    <boolean name="face_normals" value="true"/>
+    <ref id="mat-itu_concrete" name="bsdf"/>
+  </shape>
+  <shape type="ply" id="ground">
+    <string name="filename" value="meshes/ground.ply"/>
+    <boolean name="face_normals" value="true"/>
+    <ref id="mat-itu_medium_dry_ground" name="bsdf"/>
+  </shape>
+</scene>
