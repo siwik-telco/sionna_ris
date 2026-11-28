@@ -41,6 +41,7 @@ Dwuklik na **`uruchom.bat`** albo `py -m uv run ris_scenario.py`. Liczenie trwa 
 | `RIS_NORMAL` | `(-160, 0)` | orientacja płyty: `None` (dwusieczna aNB–cel), `"bts"` (prosto na aNB) albo `(azymut, pochylenie)` w stopniach |
 | `RIS_SPACING_WL` | 0,47 | rozstaw elementów RIS w długościach fali |
 | `RIS_PHASE_BITS` | `None` | kwantyzacja faz (1 = 1-bit, 2 = 2-bit…) |
+| `DIFFRACTION` | `True` | ugięcie fali na krawędziach budynków; `False` = same odbicia, szybciej |
 | `RENDER_3D` | `True` | render 3D ze ścieżkami |
 
 ## Wyniki (w folderze `results/<data>…/`)

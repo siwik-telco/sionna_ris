@@ -80,18 +80,9 @@ def main():
     print(f"Wyniki -> {out}")
     T = RT.trace()
     scene, osm, buildings, paths = T["scene"], T["osm"], T["buildings"], T["paths"]
-    valid, verts, objs, p_path = T["valid"], T["verts"], T["objs"], T["p_path"]
-
-    pts, pw = [], []
-    for r, k in zip(*np.nonzero(valid)):
-        for dd in range(verts.shape[0]):
-            if objs[dd, r, k] >= 0:
-                pts.append(verts[dd, r, k]); pw.append(p_path[r, k])
-    pts, pw = np.array(pts), np.array(pw)
-    ground = pts[:, 2] < PO.GROUND_Z
-    roof = np.array([not g and (b := S.building_at(buildings, p[:2])) is not None and abs(p[2] - b["h"]) < 0.3
-                     for p, g in zip(pts, ground)])
-    kinds = (("o", ~ground & ~roof), ("s", roof), ("^", ground))
+    # punkty odbić / dyfrakcji wszystkich ścieżek (wspólna funkcja z punkty_odbic.py)
+    pts, pw, cat = PO.interaction_points(T)
+    kinds = [(m, cat == key) for m, key, _ in PO.KINDS]
 
     STEP = 5.0
     lo = np.floor(np.percentile(pw, 2) / STEP) * STEP
@@ -114,16 +105,14 @@ def main():
     for name, (eye, _) in eyes.items():
         scene.add(Receiver(f"oko_{name}", position=[float(eye[0]), float(eye[1]), S.UE_H]))
     pe = scene.compute_paths(max_depth=RT.MAX_DEPTH, num_samples=RT.NUM_SAMPLES, los=True, reflection=True,
-                             diffraction=False, scattering=False)
+                             diffraction=S.DIFFRACTION, scattering=False)
     a = np.asarray(pe.a.numpy())[0, :, 0, 0, :, :, 0]
     h = (a.sum(1) / np.sqrt(a.shape[1])).sum(-1)
     with np.errstate(divide="ignore"):
         p_eye = 10 * np.log10(np.abs(h) ** 2) + S.TX_POWER_DBM
     n_eye = (np.abs(a.sum(1)) > 0).sum(-1)
 
-    legend = [Line2D([], [], marker="o", ls="", mfc="0.6", mec="k", label="odbicie od ściany"),
-              Line2D([], [], marker="s", ls="", mfc="0.6", mec="k", label="odbicie od dachu"),
-              Line2D([], [], marker="^", ls="", mfc="0.6", mec="k", label="odbicie od gruntu")]
+    legend = PO.legend_handles()
 
     for i, (name, (eye, tgt)) in enumerate(eyes.items()):
         d = (tgt - eye) / np.linalg.norm(tgt - eye)

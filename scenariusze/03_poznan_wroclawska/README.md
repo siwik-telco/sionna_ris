@@ -39,8 +39,8 @@ biorą je stamtąd.
 |---|---|---|
 | `poznan_scenario.py` | mapa pokrycia: moc P_rx i RSSI bez RIS | jak w scenariuszu 02 (`TX_POWER_DBM`, `ANB_LATLON`, …) |
 | `wiazka_anteny.py` | charakterystyka anteny aNB: szyk 8x8 λ/2, elementy 3GPP TR 38.901, jednakowe wagi | parametry elementu (`G_ELEM_DBI`, `THETA_3DB`) |
-| `raytracing.py` | odbiorniki co 25 m wzdłuż ulic z OSM, ray tracing (do 5 odbić), rysuje ścieżki | `MAX_DEPTH`, `NUM_SAMPLES`, `UE_SPACING` |
-| `punkty_odbic.py` | punkty odbić od ścian (kółka), dachów (kwadraty) i gruntu (trójkąty), rzutowane na render 3D | `FOV_DEG` |
+| `raytracing.py` | odbiorniki co 25 m wzdłuż ulic z OSM, ray tracing (do 5 odbić + dyfrakcja), rysuje ścieżki | `MAX_DEPTH`, `NUM_SAMPLES`, `UE_SPACING` |
+| `punkty_odbic.py` | punkty odbić od ścian (kółka), dachów (kwadraty), gruntu (trójkąty) i ugięcia na krawędziach – dyfrakcja (romby), rzutowane na render 3D | `FOV_DEG` |
 | `widok_z_ulicy.py` | render z oczu pieszego (1,7 m) w wybranych ulicach + punkty odbić + moc w tym miejscu | `VIEWS` (gdzie stoi obserwator i dokąd patrzy), `EYE_H`, `FOV_DEG` |
 
 ## Wyniki (każdy skrypt → własny podfolder w `results/`)
@@ -52,11 +52,11 @@ biorą je stamtąd.
 | | `wiazka_przekroje.png` | przekrój poziomy i pionowy [dBi]; zysk maks. 26,1 dBi, szerokość wiązki 12,4° |
 | | `wiazka_na_mapie.png` | zysk anteny w kierunku każdego punktu ulicy (kontury −3 i −10 dB), **bez zasłaniania przez budynki** |
 | `<data>_raytracing/` | `promienie_moc.png` | wszystkie ścieżki z góry; kolor i grubość = moc; kółka = moc łączna w odbiorniku (białe = brak) |
-| | `promienie_odbicia.png` | ścieżki rozdzielone wg liczby odbić: LoS / 1 / 2 / 3+ |
+| | `promienie_odbicia.png` | ścieżki wg rodzaju: LoS / 1 / 2 / 3+ odbić / dyfrakcja |
 | | `render_promienie_*.png` | render 3D ze ścieżkami (z góry, zza aNB, z ukosa) |
-| | `odbiorniki.csv` | dla każdego UE: x, y, P_rx, RSSI, liczba ścieżek, liczba odbić najmocniejszej ścieżki |
-| `<data>_punkty_odbic/` | `punkty_odbic_zza_anb.png`, `punkty_odbic_z_ukosa.png` | render 3D z samymi punktami odbić (punkty zasłonięte pominięte) |
-| | `punkty_odbic_mapa.png` | wszystkie punkty odbić z góry |
+| | `odbiorniki.csv` | dla każdego UE: x, y, P_rx, RSSI, liczba ścieżek, typ najmocniejszej ścieżki (LoS / liczba odbić / D = dyfrakcja) |
+| `<data>_punkty_odbic/` | `punkty_odbic_zza_anb.png`, `punkty_odbic_z_ukosa.png` | render 3D z samymi punktami odbić i dyfrakcji (punkty zasłonięte pominięte) |
+| | `punkty_odbic_mapa.png` | wszystkie punkty odbić i dyfrakcji z góry |
 | `<data>_widok_z_ulicy/` | `widok_<ulica>.png` | widok z oczu pieszego w stronę Wrocławskiej, z punktami odbić, P_rx i RSSI w tym miejscu |
 | | `widoki_na_mapie.png` | gdzie stoją obserwatorzy i ich stożki widzenia |
 

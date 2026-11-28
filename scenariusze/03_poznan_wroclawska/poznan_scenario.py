@@ -93,6 +93,7 @@ UE_H = 1.5                             # wysokość UE / płaszczyzny mapy [m]
 
 # Solver (mapa pokrycia)
 MAX_DEPTH = 5                          # maks. liczba odbić promienia
+DIFFRACTION = True                     # dyfrakcja na krawędziach budynków (ugięcie fali za narożnik)
 SAMPLES_PER_TX = 5 * 10**6             # liczba promieni z aNB – więcej = gładsza mapa, dłużej
 CELL_SIZE = (1.0, 1.0)                 # rozmiar komórki mapy [m]
 
@@ -474,7 +475,7 @@ def main():
     rm = scene.coverage_map(max_depth=MAX_DEPTH, num_samples=SAMPLES_PER_TX, cm_cell_size=CELL_SIZE,
                             cm_center=[(x0 + x1) / 2, (y0 + y1) / 2, UE_H],
                             cm_size=[x1 - x0, y1 - y0], cm_orientation=[0.0, 0.0, 0.0],
-                            los=True, reflection=True, diffraction=False, scattering=False, ris=False)
+                            los=True, reflection=True, diffraction=DIFFRACTION, scattering=False, ris=False)
     p, cc = rm_power_dbm(rm)
     plot_power_map(p, cc, osm, buildings, anb_xy, out_dir / "mapa_mocy_bez_ris.png",
                    f"Moc odbierana BEZ RIS – P_tx = {TX_POWER_DBM:.0f} dBm @ {FREQ_HZ/1e9:.2f} GHz",

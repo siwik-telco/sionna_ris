@@ -12,7 +12,7 @@ Ta sama scena, aNB i antena co w poznan_scenario.py.
 
 Zapisuje do results/<data>_raytracing/:
   promienie_moc.png        – wszystkie ścieżki z góry, kolor = moc ścieżki [dBm]
-  promienie_odbicia.png    – ścieżki rozdzielone wg liczby odbić (LoS / 1 / 2 / 3+)
+  promienie_odbicia.png    – ścieżki wg rodzaju: LoS / 1 / 2 / 3+ odbić / dyfrakcja
   render_promienie_*.png   – render 3D sceny ze ścieżkami
   odbiorniki.csv           – moc i liczba ścieżek w każdym punkcie
 
@@ -93,7 +93,7 @@ def trace():
 
     print("Ray tracing (compute_paths)…")
     paths = scene.compute_paths(max_depth=MAX_DEPTH, num_samples=NUM_SAMPLES, los=True, reflection=True,
-                                diffraction=False, scattering=False)
+                                diffraction=S.DIFFRACTION, scattering=False)
 
     # moc każdej ścieżki: wiązka jak w mapie pokrycia (jednakowe wagi na 64 elementach)
     a = np.asarray(paths.a.numpy())[0, :, 0, 0, :, :, 0]          # [rx, tx_ant, path]
@@ -103,7 +103,11 @@ def trace():
     mask = mask[0, :, 0, :] if mask.ndim == 4 else mask[0, :, 0, 0, 0, :]
     verts = np.asarray(paths.vertices.numpy())[:, :, 0, :, :]     # [depth, rx, path, 3]
     objs = np.asarray(paths.objects.numpy())[:, :, 0, :]          # [depth, rx, path]
-    n_refl = (objs >= 0).sum(0)                                    # [rx, path]
+    # typ ścieżki (Sionna: 0 LoS, 1 odbicie, 2 dyfrakcja) – wspólny dla wszystkich odbiorników
+    types = np.asarray(paths.types.numpy())[0]                     # [path]
+    is_diff = np.broadcast_to(types == paths.DIFFRACTED, mask.shape)   # [rx, path]
+    # liczba odbić; ścieżka dyfrakcyjna ma 1 punkt interakcji (krawędź), ale to nie odbicie -> 0
+    n_refl = np.where(is_diff, 0, (objs >= 0).sum(0))             # [rx, path]
     valid = mask & (p_path > MIN_PATH_DBM)
 
     # suma mocy w odbiorniku (koherentnie)
@@ -113,7 +117,7 @@ def trace():
 
     return dict(osm=osm, buildings=buildings, scene=scene, paths=paths, anb_xy=anb_xy, tx_pos=tx_pos,
                 look=look, ues=ues, p_path=p_path, valid=valid, verts=verts, objs=objs, n_refl=n_refl,
-                p_rx=p_rx)
+                is_diff=is_diff, p_rx=p_rx)
 
 
 def main():
@@ -124,23 +128,31 @@ def main():
     T = trace()
     osm, buildings, scene, paths = T["osm"], T["buildings"], T["scene"], T["paths"]
     anb_xy, tx_pos, look, ues = T["anb_xy"], T["tx_pos"], T["look"], T["ues"]
-    p_path, valid, verts, objs, n_refl, p_rx = (T[k] for k in ("p_path", "valid", "verts", "objs",
-                                                               "n_refl", "p_rx"))
+    p_path, valid, verts, objs, n_refl, is_diff, p_rx = (
+        T[k] for k in ("p_path", "valid", "verts", "objs", "n_refl", "is_diff", "p_rx"))
 
-    segs, pw, nr = [], [], []
+    # ścieżki jako łamane (aNB -> punkty odbić / krawędź dyfrakcji -> UE), widok z góry
+    segs, pw, nr, df = [], [], [], []
     for r in range(len(ues)):
         for k in np.flatnonzero(valid[r]):
             pts = [tx_pos] + [verts[d, r, k] for d in range(MAX_DEPTH) if objs[d, r, k] >= 0] + \
                   [np.array([ues[r][0], ues[r][1], S.UE_H])]
-            segs.append(np.array(pts)[:, :2]); pw.append(p_path[r, k]); nr.append(n_refl[r, k])
-    pw, nr = np.array(pw), np.array(nr)
-    print(f"ścieżek powyżej szumu: {len(segs)}  (LoS: {(nr == 0).sum()}, 1 odbicie: {(nr == 1).sum()}, "
-          f"2: {(nr == 2).sum()}, 3+: {(nr >= 3).sum()})")
+            segs.append(np.array(pts)[:, :2]); pw.append(p_path[r, k])
+            nr.append(n_refl[r, k]); df.append(is_diff[r, k])
+    pw, nr, df = np.array(pw), np.array(nr), np.array(df, bool)
+    print(f"ścieżek powyżej szumu: {len(segs)}  (LoS: {((nr == 0) & ~df).sum()}, 1 odbicie: {(nr == 1).sum()}, "
+          f"2: {(nr == 2).sum()}, 3+: {(nr >= 3).sum()}, dyfrakcja: {df.sum()})")
+
+    # tabela odbiorników; typ najmocniejszej ścieżki: LoS / liczba odbić / D (dyfrakcja)
     with open(out / "odbiorniki.csv", "w", encoding="utf-8") as fh:
-        fh.write("ue;x_m;y_m;P_rx_dBm;RSSI_dBm;liczba_sciezek;najmocniejsza_sciezka_odbicia\n")
+        fh.write("ue;x_m;y_m;P_rx_dBm;RSSI_dBm;liczba_sciezek;najmocniejsza_sciezka\n")
         for r, p in enumerate(ues):
             k = np.flatnonzero(valid[r])
-            best = n_refl[r, k[np.argmax(p_path[r, k])]] if len(k) else -1
+            if len(k):
+                kb = k[np.argmax(p_path[r, k])]
+                best = "D" if is_diff[r, kb] else ("LoS" if n_refl[r, kb] == 0 else str(n_refl[r, kb]))
+            else:
+                best = "-"
             rssi = S.rssi_dbm(p_rx[r])
             fh.write(f"ue{r};{p[0]:.1f};{p[1]:.1f};{p_rx[r]:.1f};{rssi:.1f};{len(k)};{best}\n")
     print(f"Zapisano {out / 'odbiorniki.csv'}")
@@ -176,7 +188,8 @@ def main():
     ax.add_collection(lc)
     rx_markers(ax)
     ax.set_title(f"Ray tracing: {len(segs)} ścieżek aNB -> {len(ues)} odbiorników "
-                 f"(maks. {MAX_DEPTH} odbić, P_tx = {S.TX_POWER_DBM:.0f} dBm)\n"
+                 f"(maks. {MAX_DEPTH} odbić{' + dyfrakcja' if S.DIFFRACTION else ''}, "
+                 f"P_tx = {S.TX_POWER_DBM:.0f} dBm)\n"
                  "kolor linii = moc ścieżki, kółka = moc łączna w odbiorniku (białe = brak ścieżki)")
     cb = fig.colorbar(lc, ax=ax, orientation="horizontal", ticks=levels, fraction=0.04, pad=0.03)
     cb.set_label("moc [dBm]")
@@ -184,10 +197,11 @@ def main():
     plt.close(fig)
     print(f"Zapisano {out / 'promienie_moc.png'}")
 
-    # --- wg liczby odbić ---
-    groups = [("LoS (bez odbić)", nr == 0), ("1 odbicie", nr == 1), ("2 odbicia", nr == 2),
-              ("3+ odbić", nr >= 3)]
-    fig, axs = plt.subplots(2, 2, figsize=(16, 17), constrained_layout=True)
+    # --- wg rodzaju ścieżki: LoS / 1 / 2 / 3+ odbić / dyfrakcja ---
+    groups = [("LoS (bez odbić)", (nr == 0) & ~df), ("1 odbicie", nr == 1), ("2 odbicia", nr == 2),
+              ("3+ odbić", nr >= 3), ("Dyfrakcja (ugięcie na krawędzi budynku)", df)]
+    fig, axs = plt.subplots(2, 3, figsize=(23, 17), constrained_layout=True)
+    axs.flat[-1].set_visible(False)                                # 5 grup na siatce 2x3
     for ax, (t, sel) in zip(axs.flat, groups):
         base(ax)
         idx = [i for i in order if sel[i]]

@@ -157,7 +157,8 @@ TX_POWER_DBM = 50.0
 TX_ROWS, TX_COLS = 8, 8
 
 # Solver
-MAX_DEPTH = 5
+MAX_DEPTH = 5                          # maks. liczba odbić promienia
+DIFFRACTION = True                     # dyfrakcja na krawędziach budynków (ugięcie fali za narożnik)
 SAMPLES_PER_TX = 2 * 10**6             # Intel CPU – zwiększ do 1e7 dla gładszych map
 CELL_SIZE = (1.0, 1.0)
 RENDER_3D = True                       # render 3D sceny ze ścieżkami (kilka sekund na widok)
@@ -267,14 +268,14 @@ def compute_radio_map(scene, use_ris):
                               cm_cell_size=CELL_SIZE, cm_center=RM_CENTER, cm_size=RM_SIZE,
                               cm_orientation=[0.0, 0.0, 0.0],
                               los=True, reflection=True,
-                              diffraction=False, scattering=False,
+                              diffraction=DIFFRACTION, scattering=False,
                               ris=use_ris)
 
 
 def compute_paths(scene, use_ris):
     """Dokładne ścieżki aNB -> każdy odbiornik w scenie (LoS + odbicia, opcjonalnie przez RIS)."""
     return scene.compute_paths(max_depth=MAX_DEPTH, los=True, reflection=True,
-                               diffraction=False, scattering=False, ris=use_ris)
+                               diffraction=DIFFRACTION, scattering=False, ris=use_ris)
 
 
 def path_gain_db_from_paths(paths):

@@ -31,6 +31,7 @@ Dwuklik na **`uruchom.bat`** albo `py -m uv run poznan_scenario.py`. Liczenie tr
 | `FLOOR_H`, `DEFAULT_BUILDING_H` | 3,5 m, 12 m | wysokość piętra; wysokość budynku bez danych w OSM |
 | `HEIGHT_OVERRIDE` | `{}` | ręczne wysokości: `{"id drogi OSM": metry}` |
 | `SAMPLES_PER_TX` | 5·10⁶ | liczba promieni; więcej = gładsza mapa, ale wolniej |
+| `DIFFRACTION` | `True` | ugięcie fali na krawędziach budynków (sygnał za rogiem); `False` = same odbicia, ~2× szybciej |
 
 ## Wyniki
 

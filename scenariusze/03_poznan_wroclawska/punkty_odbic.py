@@ -7,8 +7,9 @@
 # ]
 # ///
 """
-Punkty odbić: te same ścieżki co w raytracing.py, ale zamiast linii – tylko miejsca, w których
-fala odbija się od ściany (kółka), dachu (kwadraty) lub gruntu (trójkąty). Kolor = moc ścieżki [dBm].
+Punkty odbić i dyfrakcji: te same ścieżki co w raytracing.py, ale zamiast linii – tylko miejsca, w których
+fala odbija się od ściany (kółka), dachu (kwadraty), gruntu (trójkąty) albo ugina się na krawędzi
+budynku – dyfrakcja (romby). Kolor = moc ścieżki [dBm].
 
 Render 3D bez ścieżek + punkty rzutowane tą samą kamerą (perspektywa Mitsuba, fov 45° poziomo).
 Punkty zasłonięte przez budynki (niewidoczne z kamery) są pomijane.
@@ -70,6 +71,41 @@ def visible(mi_scene, cam_pos, pts, tol=0.5):
     return ~(np.isfinite(t) & (t < dist - tol))
 
 
+# rodzaje punktów interakcji: (marker matplotlib, klucz, opis w legendzie)
+KINDS = [("o", "sciana", "odbicie od ściany"),
+         ("s", "dach", "odbicie od dachu"),
+         ("^", "grunt", "odbicie od gruntu"),
+         ("D", "krawedz", "ugięcie na krawędzi (dyfrakcja)")]
+
+
+def interaction_points(T):
+    """Wszystkie punkty interakcji ścieżek z wyniku raytracing.trace().
+    Zwraca (punkty [N,3], moc ścieżki [N] w dBm, rodzaj [N] – klucz z KINDS)."""
+    valid, verts, objs, p_path, is_diff = T["valid"], T["verts"], T["objs"], T["p_path"], T["is_diff"]
+    pts, pw, diff = [], [], []
+    for r, k in zip(*np.nonzero(valid)):
+        for d in range(verts.shape[0]):
+            if objs[d, r, k] >= 0:                                 # -1 = brak interakcji na tej głębokości
+                pts.append(verts[d, r, k]); pw.append(p_path[r, k]); diff.append(is_diff[r, k])
+    pts, pw, diff = np.array(pts), np.array(pw), np.array(diff, bool)
+    cat = np.full(len(pts), "sciana", dtype=object)
+    for i, p in enumerate(pts):
+        if diff[i]:
+            cat[i] = "krawedz"                                     # punkt na krawędzi (narożnik, gzyms)
+        elif p[2] < GROUND_Z:
+            cat[i] = "grunt"
+        else:                                                      # na wysokości dachu budynku -> dach
+            b = S.building_at(T["buildings"], p[:2])
+            if b is not None and abs(p[2] - b["h"]) < 0.3:
+                cat[i] = "dach"
+    return pts, pw, cat
+
+
+def legend_handles():
+    """Elementy legendy dla rodzajów punktów (szare – kolor oznacza moc)."""
+    return [Line2D([], [], marker=m, ls="", mfc="0.6", mec="k", label=lab) for m, _, lab in KINDS]
+
+
 def main():
     """Ray tracing (raytracing.trace), zebranie punktów odbić, render + nakładka punktów, mapa z góry."""
     out = S.RESULTS_DIR / f"{datetime.now():%Y-%m-%d_%H%M%S}_punkty_odbic"
@@ -77,23 +113,10 @@ def main():
     print(f"Wyniki -> {out}")
     T = RT.trace()
     scene, osm, buildings = T["scene"], T["osm"], T["buildings"]
-    valid, verts, objs, p_path = T["valid"], T["verts"], T["objs"], T["p_path"]
-
-    pts, pw, order = [], [], []
-    for r, k in zip(*np.nonzero(valid)):
-        for d in range(verts.shape[0]):
-            if objs[d, r, k] >= 0:
-                pts.append(verts[d, r, k]); pw.append(p_path[r, k]); order.append(d + 1)
-    pts, pw, order = np.array(pts), np.array(pw), np.array(order)
-    ground = pts[:, 2] < GROUND_Z
-    roof = np.zeros(len(pts), bool)                                # punkt na wysokości dachu budynku
-    for i, p in enumerate(pts):
-        if not ground[i]:
-            b = S.building_at(buildings, p[:2] + 0.0)
-            roof[i] = b is not None and abs(p[2] - b["h"]) < 0.3
-    wall = ~ground & ~roof
-    print(f"punktów odbić: {len(pts)} (ściany: {wall.sum()}, dachy: {roof.sum()}, grunt: {ground.sum()})")
-    kinds = (("o", wall), ("s", roof), ("^", ground))
+    pts, pw, cat = interaction_points(T)
+    kinds = [(m, cat == key) for m, key, _ in KINDS]
+    print("punktów interakcji: " + str(len(pts)) + " (" +
+          ", ".join(f"{lab}: {(cat == key).sum()}" for _, key, lab in KINDS) + ")")
 
     STEP = 5.0
     lo = np.floor(np.percentile(pw, 2) / STEP) * STEP
@@ -103,9 +126,7 @@ def main():
     norm = BoundaryNorm(levels, cmap.N)
     srt = np.argsort(pw)                                           # mocniejsze na wierzchu
     size = 12 + 70 * (pw - lo) / (hi - lo)
-    legend = [Line2D([], [], marker="o", ls="", mfc="0.6", mec="k", label="odbicie od ściany"),
-              Line2D([], [], marker="s", ls="", mfc="0.6", mec="k", label="odbicie od dachu"),
-              Line2D([], [], marker="^", ls="", mfc="0.6", mec="k", label="odbicie od gruntu"),
+    legend = legend_handles() + [
               Line2D([], [], marker="o", ls="", mfc="#2ecc71", mec="k", ms=9, label="odbiornik (UE)"),
               Line2D([], [], marker="o", ls="", mfc="#3498db", mec="k", ms=9, label="aNB")]
 
@@ -153,8 +174,10 @@ def main():
     ues = T["ues"]
     ax.scatter(ues[:, 0], ues[:, 1], s=14, c="w", edgecolors="0.4", zorder=7)
     ax.set_xlim(x0, x1); ax.set_ylim(y0, y1); ax.set_aspect("equal"); ax.set_facecolor("0.93")
-    ax.set_title(f"Punkty odbić z góry: {wall.sum()} od ścian (kółka), {roof.sum()} od dachów (kwadraty), "
-                 f"{ground.sum()} od gruntu (trójkąty)\nbiałe kropki = odbiorniki")
+    n = {key: (cat == key).sum() for _, key, _ in KINDS}
+    ax.legend(handles=legend_handles(), loc="upper left", fontsize=9, framealpha=0.9)
+    ax.set_title(f"Punkty interakcji z góry: {n['sciana']} odbić od ścian, {n['dach']} od dachów, "
+                 f"{n['grunt']} od gruntu, {n['krawedz']} ugięć na krawędziach\nbiałe kropki = odbiorniki")
     fig.colorbar(plt.cm.ScalarMappable(norm, cmap), ax=ax, orientation="horizontal", ticks=levels,
                  fraction=0.04, pad=0.03, label="moc ścieżki [dBm]")
     fig.savefig(out / "punkty_odbic_mapa.png", dpi=140)

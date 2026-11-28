@@ -88,9 +88,11 @@ W każdym folderze scenariusza:
 
 - **Sionna 0.19.2, nie 1.x/2.x.** Klasa `RIS` jest tylko w starej Sionnie (opartej na TensorFlow).
   Nowe `sionna-rt` jej nie ma.
-- **Brak dyfrakcji** (`diffraction=False`). Liczone są tylko ścieżki bezpośrednie i odbicia. Za
-  narożnikami model daje „brak sygnału”, a w rzeczywistości kilka–kilkanaście metrów za rogiem
-  byłby jeszcze słaby sygnał z ugięcia fali.
+- **Dyfrakcja włączona** (`DIFFRACTION = True` w głównym skrypcie scenariusza). Liczone są ścieżki
+  bezpośrednie, odbicia (do `MAX_DEPTH`) i ugięcie fali na krawędziach budynków (narożniki, gzymsy).
+  Dzięki temu sygnał „skręca” za róg w ulice poprzeczne. W Sionnie 0.19 dyfrakcja jest
+  jednokrotna: jedno ugięcie, bez łączenia z odbiciami na tej samej ścieżce. Obliczenia trwają około
+  2× dłużej; `DIFFRACTION = False` przywraca stary model (same odbicia).
 - **Materiały:** budynki to beton ITU, grunt to suchy grunt ITU. Bez okien, detali fasad i drzew.
 - **Wysokości budynków z OSM:** `building:levels` × 3,5 m. Przy braku danych 12 m (kreskowane
   na `wysokosci_budynkow.png`). Poprawki ręczne: `HEIGHT_OVERRIDE`.
