@@ -1,0 +1,5 @@
+__pycache__/
+# generowane przy każdym uruchomieniu skryptu
+sionna_ris/scene/
+# instalator Miniforge dla macOS – niepotrzebny w repo
+Miniforge3-*.sh
