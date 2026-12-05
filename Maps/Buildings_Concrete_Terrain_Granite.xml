@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<scene version="2.1.0">
+    <bsdf type="diffuse" id="mat-itu_concrete">
+        <rgb name="reflectance" value="0.65, 0.65, 0.65"/>
+    </bsdf>
+    <bsdf type="diffuse" id="mat-granite">
+        <rgb name="reflectance" value="0.38, 0.39, 0.41"/>
+    </bsdf>
+    <shape type="obj" id="mesh-Buildings">
+        <string name="filename" value="Buildings.obj"/>
+        <boolean name="face_normals" value="true"/>
+        <ref id="mat-itu_concrete" name="bsdf"/>
+    </shape>
+    <shape type="obj" id="mesh-Terrain">
+        <string name="filename" value="Terrain.obj"/>
+        <boolean name="face_normals" value="true"/>
+        <ref id="mat-granite" name="bsdf"/>
+    </shape>
+</scene>
