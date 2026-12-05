@@ -1,9 +1,23 @@
-# Cache Pythona
+# Python
+.venv/
 __pycache__/
 *.pyc
 
-# Geometria sceny (PLY + XML) – generowana od nowa przy każdym uruchomieniu skryptu
-scenariusze/*/scene/
+# Jupyter Notebook
+.ipynb_checkpoints/
 
-# Instalator Miniforge dla macOS – niepotrzebny (środowisko instaluje uv przez uruchom.bat)
+# VS Code
+.vscode/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# Miniforge installer
 Miniforge3-*.sh
+
+# Environment variables
+.env
