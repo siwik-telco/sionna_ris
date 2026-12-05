@@ -1,2 +1,0 @@
-# Pliki .bat muszą mieć windowsowe końce linii (CRLF) – inaczej goto/etykiety w cmd potrafią nie działać
-*.bat text eol=crlf
