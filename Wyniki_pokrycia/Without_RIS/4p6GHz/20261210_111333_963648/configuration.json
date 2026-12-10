@@ -1,0 +1,35 @@
+{
+  "band": "4p6GHz",
+  "frequency_hz": 4600000000.0,
+  "profile": "OPTIMIZED",
+  "tx_power_dbm": 46.0,
+  "noise_figure_db": 9.0,
+  "bandwidth_hz": 100000000.0,
+  "ue_height_agl_m": 1.5,
+  "cell_size_m": [
+    0.1,
+    0.1
+  ],
+  "z_step_m": 0.5,
+  "num_layers": 17,
+  "num_samples": 5000000,
+  "num_runs": 10,
+  "max_depth": 4,
+  "beamforming": false,
+  "theta_beam_deg": 90.0,
+  "phi_beam_deg": 0.0,
+  "ris": false,
+  "los": true,
+  "reflection": true,
+  "diffraction": true,
+  "scattering": false,
+  "seed": 42,
+  "snr_threshold_db": -15.0,
+  "scene": "Maps/Buildings_Concrete_Terrain_Granite.xml",
+  "sionna_version": "0.19.2",
+  "sector_names": [
+    "BS_sector_1",
+    "BS_sector_2",
+    "BS_sector_3"
+  ]
+}
