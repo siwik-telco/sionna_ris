@@ -1,0 +1,142 @@
+{
+  "area": "ROI_02_middle",
+  "area_bounds_m": [
+    -50.0,
+    22.0,
+    5.0,
+    45.0
+  ],
+  "area_center_xy_m": [
+    -14.0,
+    25.0
+  ],
+  "area_size_xy_m": [
+    72.0,
+    40.0
+  ],
+  "band": "4p6GHz",
+  "frequency_hz": 4600000000.0,
+  "profile": "OPTIMIZED",
+  "backend": "llvm_ad_rgb",
+  "tx_power_dbm": 23.0,
+  "noise_figure_db": 9.0,
+  "bandwidth_hz": 100000000.0,
+  "subcarrier_spacing_hz": 30000.0,
+  "num_resource_blocks": 273,
+  "subcarriers_per_rb": 12,
+  "num_active_subcarriers": 3276,
+  "rs_power_offset_db": 0.0,
+  "rsrp_model": "estimated_equal_power_per_active_subcarrier",
+  "ue_height_agl_m": 1.5,
+  "cell_size_m": [
+    0.25,
+    0.25
+  ],
+  "z_step_m": 0.5,
+  "num_layers": 3,
+  "num_samples": 15000000,
+  "num_runs": 20,
+  "max_depth": 4,
+  "beamforming": false,
+  "theta_beam_deg": 90.0,
+  "phi_beam_deg": 0.0,
+  "ris": true,
+  "los": true,
+  "reflection": true,
+  "diffraction": true,
+  "scattering": false,
+  "seed": 42,
+  "snr_threshold_db": -40.0,
+  "scene": "Maps/Buildings_Concrete_Terrain_Granite.xml",
+  "sionna_version": "0.19.2",
+  "sector_names": [
+    "BS_sector_1",
+    "BS_sector_2",
+    "BS_sector_3"
+  ],
+  "baseline": "Wyniki_pokrycia\\Without_RIS\\[NAJNOWSZE]20261211_135453_186851\\ROI_02_middle\\4p6GHz",
+  "ris_size_m": 2.0,
+  "ris_panels": {
+    "RIS_A": {
+      "position": [
+        10.0,
+        86.3,
+        16.36
+      ],
+      "normal": [
+        -0.986,
+        0.167
+      ],
+      "source": "BS",
+      "target": "A_NW"
+    },
+    "RIS_B1": {
+      "position": [
+        10.73,
+        91.09,
+        12.75
+      ],
+      "normal": [
+        -0.149,
+        -0.989
+      ],
+      "source": "BS",
+      "target": "RIS_B2"
+    },
+    "RIS_B2": {
+      "position": [
+        -0.22,
+        87.83,
+        12.45
+      ],
+      "normal": [
+        0.982,
+        -0.19
+      ],
+      "source": "RIS_B1",
+      "target": "B_NE"
+    },
+    "RIS_C": {
+      "position": [
+        -82.44,
+        44.01,
+        21.06
+      ],
+      "normal": [
+        0.988,
+        -0.155
+      ],
+      "source": "BS",
+      "target": "C_W"
+    },
+    "RIS_D": {
+      "position": [
+        -82.86,
+        40.19,
+        21.14
+      ],
+      "normal": [
+        0.988,
+        -0.155
+      ],
+      "source": "BS",
+      "target": "D_E"
+    },
+    "RIS_E": {
+      "position": [
+        -11.19,
+        -34.75,
+        19.23
+      ],
+      "normal": [
+        -0.987,
+        0.158
+      ],
+      "source": "BS",
+      "target": "E_SW"
+    }
+  },
+  "ris_rays_per_panel": 100000,
+  "ris_num_runs": 1,
+  "ris_max_depth": 4
+}

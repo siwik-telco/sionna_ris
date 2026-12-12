@@ -1,0 +1,31 @@
+WYNIKI SYMULACJI Z RIS
+Uruchomienie: 2026-12-12_15-05
+Wariant odniesienia bez RIS: Wyniki_pokrycia\Without_RIS\[NAJNOWSZE]20261211_135453_186851
+
+Od czego zacząć
+  podsumowanie_ulice.csv      czy sygnał dotarł do pięciu ulic docelowych
+  podsumowanie_pokrycie.csv   pokrycie całych obszarów
+  Caly_obszar/<pasmo>/SNR_przed_i_po.png   porównanie na mapie
+
+Obszary
+  Caly_obszar        cała mapa
+  Ulica_poludniowa   okolica ulicy E
+  Ulice_srodkowe     okolica ulicy C
+  Ulice_polnocne     okolica ulicy B
+
+W folderze każdego pasma
+  SNR_przed_i_po.png            SNR bez RIS i z RIS w tej samej skali
+  SNR_z_RIS.png, RSS_z_RIS.png  mapy w wysokiej rozdzielczości
+  pokrycie_dla_progow_SNR.csv   pokrycie z RIS dla kolejnych progów SNR
+  dane/wyniki.npz               mapy RSS, RSRP i SNR jako tablice NumPy
+  dane/siatka.npz               współrzędne, maski i wysokości
+  dane/konfiguracja.json        wszystkie parametry symulacji
+
+Kolumny w podsumowaniach
+  no_ris / without_ris   wartość bez RIS
+  ris                    wartość z RIS
+  coverage               procent powierzchni z SNR >= -40 dB
+  coverage_0db           procent powierzchni z SNR >= 0 dB
+  median_snr             mediana SNR w dB (-inf: w ponad połowie komórek brak sygnału)
+
+Panele: 6 x RIS 2 x 2 m, model idealny (bez strat).

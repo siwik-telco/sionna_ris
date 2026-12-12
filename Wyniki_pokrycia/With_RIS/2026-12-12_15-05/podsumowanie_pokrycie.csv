@@ -1,0 +1,8 @@
+area,frequency_ghz,threshold_db,coverage_percent_without_ris,coverage_percent_ris,gain_percentage_points,valid_area_m2,elapsed_s
+Caly_obszar,4.6,-40.0,68.16,69.57,1.41,63954.2,953.8
+Caly_obszar,7.7625,-40.0,64.93,66.57,1.65,63954.2,981.8
+Caly_obszar,15.0,-40.0,60.69,62.7,2.01,63954.2,1009.7
+Ulica_poludniowa,4.6,-40.0,71.63,89.95,18.32,742.6,140.5
+Ulica_poludniowa,7.7625,-40.0,71.43,89.87,18.43,742.6,145.1
+Ulica_poludniowa,15.0,-40.0,70.71,89.5,18.79,742.6,152.4
+Ulice_srodkowe,4.6,-40.0,75.48,88.12,12.63,1059.2,144.4
