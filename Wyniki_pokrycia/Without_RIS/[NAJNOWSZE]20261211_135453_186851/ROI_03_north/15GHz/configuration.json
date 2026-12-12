@@ -1,0 +1,57 @@
+{
+  "area": "ROI_03_north",
+  "area_bounds_m": [
+    0.0,
+    63.0,
+    68.0,
+    98.0
+  ],
+  "area_center_xy_m": [
+    31.5,
+    83.0
+  ],
+  "area_size_xy_m": [
+    63.0,
+    30.0
+  ],
+  "band": "15GHz",
+  "frequency_hz": 15000000000.0,
+  "profile": "OPTIMIZED",
+  "backend": "llvm_ad_rgb",
+  "tx_power_dbm": 23.05,
+  "noise_figure_db": 13.0,
+  "bandwidth_hz": 100000000.0,
+  "subcarrier_spacing_hz": 30000.0,
+  "num_resource_blocks": 273,
+  "subcarriers_per_rb": 12,
+  "num_active_subcarriers": 3276,
+  "rs_power_offset_db": 0.0,
+  "rsrp_model": "estimated_equal_power_per_active_subcarrier",
+  "ue_height_agl_m": 1.5,
+  "cell_size_m": [
+    0.25,
+    0.25
+  ],
+  "z_step_m": 0.5,
+  "num_layers": 2,
+  "num_samples": 15000000,
+  "num_runs": 20,
+  "max_depth": 4,
+  "beamforming": false,
+  "theta_beam_deg": 90.0,
+  "phi_beam_deg": 0.0,
+  "ris": false,
+  "los": true,
+  "reflection": true,
+  "diffraction": true,
+  "scattering": false,
+  "seed": 42,
+  "snr_threshold_db": -40.0,
+  "scene": "Maps/Buildings_Concrete_Terrain_Granite.xml",
+  "sionna_version": "0.19.2",
+  "sector_names": [
+    "BS_sector_1",
+    "BS_sector_2",
+    "BS_sector_3"
+  ]
+}

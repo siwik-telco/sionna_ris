@@ -1,0 +1,2 @@
+frequency_hz,threshold_db,valid_area_m2,covered_area_m2,uncovered_area_m2,coverage_percent,elapsed_s
+4600000000.0,-40.0,780.6875,487.25,293.4375,62.4129373148667,2017.7507749979995
