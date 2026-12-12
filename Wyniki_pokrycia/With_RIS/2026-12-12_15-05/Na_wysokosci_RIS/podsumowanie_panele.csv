@@ -1,0 +1,7 @@
+frequency_ghz,panel,height_agl_m,illuminated_by,rss_dbm,snr_db,sinr_db
+4.6,RIS_B2,9.2,RIS_B1,-63.7,21.3,3.4
+4.6,RIS_B1,9.7,BS,-62.9,22.1,4.4
+4.6,RIS_A,13.2,BS,-61.3,23.6,4.2
+4.6,RIS_E,16.0,BS,-57.7,27.3,0.7
+4.6,RIS_C,17.6,BS,-59.1,25.9,13.7
+4.6,RIS_D,17.7,BS,-59.1,25.8,13.2
