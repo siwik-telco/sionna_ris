@@ -1,0 +1,4 @@
+band_ghz,expected_loss_db,simulated_loss_min_db,simulated_loss_max_db,coverage_low_ris,coverage_0db_ris,streets_mostly_above_0db
+4.6,0.0,0.0,0.0,89.7,62.8,4
+7.7625,8.5,8.5,8.5,87.8,32.8,1
+15.0,14.2,13.0,13.2,84.0,3.3,0
