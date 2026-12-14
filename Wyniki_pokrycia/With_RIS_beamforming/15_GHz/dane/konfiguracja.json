@@ -1,0 +1,64 @@
+{
+  "band": "15GHz",
+  "frequency_hz": 15000000000.0,
+  "tx_power_dbm": 23.05,
+  "sector": "BS_sector_3",
+  "beams": [
+    {
+      "theta": 90.37159968524448,
+      "phi": -47.18289335756117,
+      "panels": {
+        "RIS_A": {
+          "gain_dbi": 34.48640072824301,
+          "wide_dbi": 8.928537754045205
+        }
+      },
+      "weight": 0.2
+    },
+    {
+      "theta": 91.47941927270962,
+      "phi": -47.09741940427741,
+      "panels": {
+        "RIS_B1": {
+          "gain_dbi": 34.86386576464215,
+          "wide_dbi": 9.072411850011347
+        }
+      },
+      "weight": 0.2
+    },
+    {
+      "theta": 88.73339510163733,
+      "phi": -17.843620744769435,
+      "panels": {
+        "RIS_C": {
+          "gain_dbi": 36.9120475662727,
+          "wide_dbi": 11.298942408152307
+        },
+        "RIS_D": {
+          "gain_dbi": 37.17155715977034,
+          "wide_dbi": 11.340168444574132
+        }
+      },
+      "weight": 0.4
+    },
+    {
+      "theta": 96.22256688036394,
+      "phi": -57.1975418321363,
+      "panels": {
+        "RIS_E": {
+          "gain_dbi": 32.60642169483541,
+          "wide_dbi": 7.103601398435775
+        }
+      },
+      "weight": 0.2
+    }
+  ],
+  "description": "RSS of the RIS beams alone with full sector power",
+  "num_samples": 4000000,
+  "num_runs": 4,
+  "ris_rays_per_panel": 100000,
+  "max_depth": 4,
+  "seed": 42,
+  "reference_run": "Wyniki_pokrycia\\With_RIS\\2026-12-12_15-05",
+  "elapsed_s": 4115.7
+}

@@ -1,0 +1,41 @@
+band_ghz,ris_share_percent,area,coverage_0db_percent,median_snr_db
+7.7625,0,Razem ulice,32.8,-2.2
+7.7625,0,Reszta sektora 330°,29.8,-20.4
+7.7625,10,Razem ulice,60.7,3.5
+7.7625,10,Reszta sektora 330°,31.8,-19.0
+7.7625,20,Razem ulice,64.8,5.9
+7.7625,20,Reszta sektora 330°,32.3,-18.7
+7.7625,30,Razem ulice,68.9,7.4
+7.7625,30,Reszta sektora 330°,32.4,-18.6
+7.7625,40,Razem ulice,72.3,8.5
+7.7625,40,Reszta sektora 330°,32.3,-18.5
+7.7625,50,Razem ulice,74.7,9.4
+7.7625,50,Reszta sektora 330°,32.1,-18.5
+7.7625,60,Razem ulice,75.4,10.1
+7.7625,60,Reszta sektora 330°,31.8,-18.6
+7.7625,70,Razem ulice,75.7,10.8
+7.7625,70,Reszta sektora 330°,31.4,-18.8
+7.7625,80,Razem ulice,75.8,11.3
+7.7625,80,Reszta sektora 330°,30.8,-19.2
+7.7625,90,Razem ulice,76.0,11.8
+7.7625,90,Reszta sektora 330°,29.4,-19.9
+15.0,0,Razem ulice,3.3,-6.8
+15.0,0,Reszta sektora 330°,20.7,-27.7
+15.0,10,Razem ulice,58.6,3.2
+15.0,10,Reszta sektora 330°,22.3,-26.3
+15.0,20,Razem ulice,60.6,5.9
+15.0,20,Reszta sektora 330°,22.4,-25.9
+15.0,30,Razem ulice,63.3,7.5
+15.0,30,Reszta sektora 330°,22.2,-25.8
+15.0,40,Razem ulice,66.0,8.7
+15.0,40,Reszta sektora 330°,21.9,-25.8
+15.0,50,Razem ulice,68.5,9.7
+15.0,50,Reszta sektora 330°,21.5,-26.0
+15.0,60,Razem ulice,70.7,10.4
+15.0,60,Reszta sektora 330°,20.8,-26.2
+15.0,70,Razem ulice,72.5,11.1
+15.0,70,Reszta sektora 330°,20.1,-26.6
+15.0,80,Razem ulice,74.1,11.6
+15.0,80,Reszta sektora 330°,19.6,-27.1
+15.0,90,Razem ulice,74.8,12.2
+15.0,90,Reszta sektora 330°,17.8,-28.1
